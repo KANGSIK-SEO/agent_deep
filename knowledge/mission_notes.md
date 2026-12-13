@@ -56,9 +56,11 @@
 
 ## 이 프로젝트(agent_deep)가 하는 일
 
-이미 완성된 위 프로젝트를, Strands Agents(Solar LLM) 기반 에이전트 두 개가 받아서:
-1. **creative_agent**가 위 개념과 수치를 바탕으로 쉬운 설명 초안을 쓴다.
-2. **critical_agent**가 도구로 실제 수치(ground truth)를 조회해 초안의 숫자·주장이 맞는지
+이미 완성된 위 프로젝트를, Claude Code의 서브에이전트 두 개가 받아서:
+1. **creative agent**가 위 개념과 수치를 바탕으로 쉬운 설명 초안을 쓴다.
+2. **critical agent**가 이 문서의 수치(ground truth)와 초안을 대조해 숫자·주장이 맞는지
    검증하고, 틀리거나 과장된 부분을 지적한다.
-3. **creative_agent**가 지적을 반영해 한 번 수정하고, 할머니도 이해할 수 있는 쉬운 버전까지
+3. **creative agent**가 지적을 반영해 한 번 수정하고, 할머니도 이해할 수 있는 쉬운 버전까지
    만든다.
+
+외부 API 키나 별도 모델 없이, Claude Code 안에서 역할을 나눈 두 에이전트 호출만으로 돌아간다.
