@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자동미분 엔진, 쉽게 설명</title>
+<style>
+  :root { color-scheme: light; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; background: #fdf6ec;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    padding: 24px; box-sizing: border-box;
+  }
+  .deck { width: 100%; max-width: 640px; }
+  .slide {
+    display: none; background: #ffffff; border-radius: 20px;
+    padding: 40px 32px; box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    text-align: center;
+  }
+  .slide.active { display: block; }
+  .slide h1 { font-size: 28px; line-height: 1.4; color: #7a4a1f; margin: 0 0 20px; }
+  .slide p { font-size: 20px; line-height: 1.7; color: #333; margin: 0; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 16px; }
+  button {
+    font-size: 18px; padding: 12px 24px; border-radius: 12px; border: none;
+    background: #e8a33d; color: white; cursor: pointer;
+  }
+  button:disabled { background: #e6d6c0; cursor: default; }
+  .counter { font-size: 16px; color: #999; }
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="slide active">
+    <h1>이게 뭐하는 거야?</h1>
+    <p>사람이 여러 번 연습하면서 요령을 익히듯, 컴퓨터도 처음엔 서투르다가 자꾸 고쳐보며 배우는 과정을 스스로 만들어 보는 작업이에요. 어려운 프로그램을 빌리 않고, 사칙연산을 다루는 기본 도구만으로 컴퓨터가 어떻게 스스로 배우는지 밑바닥부터 직접 만들어 본 거예요.</p>
+  </div>
+  <div class="slide">
+    <h1>배움이 어떻게 흘러가는지 그림으로 적기</h1>
+    <p>계산 과정을 한 줄 한 줄 패스처럼 이어 붙여 두고, 마지막에 실수한 정도를 보면 그 영향이 거꾸로 거슬러 올라가며 어디를 고칠지 자동으로 적어 주는 방식이에요. 마치 편지를 보내며 답을 듣고, 그 답에서 잘못된 곳을 찾아 처음 쪽으로 다시 돌아와 표시를 남기는 것과 비슷해요.</p>
+  </div>
+  <div class="slide">
+    <h1>계산과 고치기</h1>
+    <p>쉬운 숫자 차이로 답이 얼마나 달라져야 하는지 따로 재 보고, 그 재 본 값과 실제로 적힌 고치기 안내가 거의 같은지 확인해요. 이 확인은 안내 서류가 맞는지 보는 용도일 뿐, 실제 배우는 과정에서는 그 안내 서류만 믿고 따라가요.</p>
+  </div>
+  <div class="slide">
+    <h1>처음 상태를 어떻게 놓느냐가 중요해</h1>
+    <p>처음에 모든 손잡이를 똑같이 꽉 잡아 두면 모두가 같은 방향으로만 움직여서 배우는 게 거의 멈춰요. 대신 활성화를 잘 살리도록 적당한 간격으로 흩어 놓으면 배우는 길이 폭삭 무너지거나 너무 커지지 않고, 고갯길을 오르내리듯 안정적으로 익힐 수 있어요.</p>
+  </div>
+  <div class="slide">
+    <h1>그래서 뭘 배웠어?</h1>
+    <p>아무것도 아닌 값으로 시작하면 정말로 아무것도 못 배우고, 배움 속도를 정하는 숫자 하나만 잘못 건드려도 순식간에 엉뚱한 결과가 나오는 걸 직접 눈으로 봤어요. 그런데 그 속도를 천천히 올렸다가 부드럽게 내려 주는 곡선만 잘 써도, 위험한 변동을 꽤 붙잡아 주는 걸 봤어요. 결국 잘 배우는 건 가장 높은 속도만 고르는 일이 아니라, 속도를 어떻게 천천히 키우고 천천히 낮추느냐가 더 중요하다는 걸 알게 됐어요.</p>
+  </div>
+
+  <div class="nav">
+    <button id="prev">이전</button>
+    <span class="counter"><span id="cur">1</span> / 5</span>
+    <button id="next">다음</button>
+  </div>
+</div>
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let i = 0;
+  function render() {
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    document.getElementById('cur').textContent = i + 1;
+    document.getElementById('prev').disabled = i === 0;
+    document.getElementById('next').disabled = i === slides.length - 1;
+  }
+  document.getElementById('prev').onclick = () => { i = Math.max(0, i - 1); render(); };
+  document.getElementById('next').onclick = () => { i = Math.min(slides.length - 1, i + 1); render(); };
+  render();
+</script>
+</body>
+</html>
