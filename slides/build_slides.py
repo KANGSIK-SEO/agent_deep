@@ -1,58 +1,98 @@
-"""Turns output/grandma_version.md into a simple, big-font HTML slide deck."""
+"""Turns output/grandma_version.md into a simple, big-font HTML slide deck.
+
+Writes two files:
+  slides/index.html     a complete standalone page (for opening directly / GitHub)
+  slides/fragment.html  the same page without <!doctype>/<html>/<head>/<body>,
+                         ready to hand to the Artifact tool, which supplies those.
+"""
 
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "output" / "grandma_version.md"
-TARGET = Path(__file__).resolve().parent / "index.html"
+OUT_DIR = Path(__file__).resolve().parent
 
-TEMPLATE = """<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>자동미분 엔진, 쉽게 설명</title>
+HEAD_EXTRA = """\
+<title>뇌 만들기 이야기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-  :root {{ color-scheme: light; }}
-  body {{
-    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; background: #fdf6ec;
-    font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    padding: 24px; box-sizing: border-box;
-  }}
-  .deck {{ width: 100%; max-width: 640px; }}
-  .slide {{
-    display: none; background: #ffffff; border-radius: 20px;
-    padding: 40px 32px; box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-    text-align: center;
-  }}
-  .slide.active {{ display: block; }}
-  .slide h1 {{ font-size: 28px; line-height: 1.4; color: #7a4a1f; margin: 0 0 20px; }}
-  .slide p {{ font-size: 20px; line-height: 1.7; color: #333; margin: 0; }}
-  .nav {{ display: flex; justify-content: space-between; align-items: center; margin-top: 24px; gap: 16px; }}
-  button {{
-    font-size: 18px; padding: 12px 24px; border-radius: 12px; border: none;
-    background: #e8a33d; color: white; cursor: pointer;
-  }}
-  button:disabled {{ background: #e6d6c0; cursor: default; }}
-  .counter {{ font-size: 16px; color: #999; }}
+  /* 레이아웃: 가운데 카드 한 장 + 점 표시 + 큼직한 이전/다음 버튼, 전부 화면 중앙 정렬 */
+  :root {
+    --bg: #f6efe2;
+    --card: #fffdf8;
+    --ink: #3a2f22;
+    --muted: #8a7a63;
+    --accent: #c0632f;
+    --accent-ink: #fffaf2;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #231d16; --card: #2f271d; --ink: #f2e8d8; --muted: #b7a88e;
+      --accent: #e08a52; --accent-ink: #231d16; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #231d16; --card: #2f271d; --ink: #f2e8d8; --muted: #b7a88e;
+    --accent: #e08a52; --accent-ink: #231d16; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink); margin: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 32px;
+  }
+  .deck { width: 100%; max-width: 560px; }
+  .slide {
+    display: none; background: var(--card); border-radius: 28px;
+    padding: 48px 36px; text-align: center;
+    box-shadow: 0 16px 40px rgba(58, 47, 34, 0.12);
+    min-height: 320px; flex-direction: column; justify-content: center;
+  }
+  .slide.active { display: flex; animation: rise 0.35s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .slide.active { animation: none; } }
+  .slide h1 {
+    font-family: "Gowun Batang", serif; font-weight: 700;
+    font-size: clamp(24px, 6vw, 30px); line-height: 1.4; color: var(--accent);
+    margin: 0 0 22px; text-wrap: balance;
+  }
+  .slide p { font-size: clamp(18px, 4.6vw, 21px); line-height: 1.85; margin: 0; }
+  .dots { display: flex; justify-content: center; gap: 10px; margin-top: 28px; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); opacity: 0.35; }
+  .dots span.on { opacity: 1; background: var(--accent); }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; gap: 16px; }
+  button {
+    font-family: inherit; font-size: 19px; font-weight: 500; padding: 14px 28px;
+    border-radius: 16px; border: none; background: var(--accent); color: var(--accent-ink);
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .counter { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
-</head>
-<body>
+"""
+
+BODY_TEMPLATE = """\
 <div class="deck">
-{slides}
+{slides}  <div class="dots">{dots}</div>
   <div class="nav">
-    <button id="prev">이전</button>
-    <span class="counter"><span id="cur">1</span> / {total}</span>
-    <button id="next">다음</button>
+    <button id="prev" aria-label="이전 장">← 이전</button>
+    <span class="counter"><span id="cur">1</span> / {total}장</span>
+    <button id="next" aria-label="다음 장">다음 →</button>
   </div>
 </div>
 <script>
   const slides = Array.from(document.querySelectorAll('.slide'));
+  const dots = Array.from(document.querySelectorAll('.dots span'));
   let i = 0;
   function render() {{
     slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+    dots.forEach((d, idx) => d.classList.toggle('on', idx === i));
     document.getElementById('cur').textContent = i + 1;
     document.getElementById('prev').disabled = i === 0;
     document.getElementById('next').disabled = i === slides.length - 1;
@@ -61,8 +101,6 @@ TEMPLATE = """<!doctype html>
   document.getElementById('next').onclick = () => {{ i = Math.min(slides.length - 1, i + 1); render(); }};
   render();
 </script>
-</body>
-</html>
 """
 
 SLIDE_TEMPLATE = """  <div class="slide{active}">
@@ -81,17 +119,35 @@ def parse_slides(markdown: str):
     return slides
 
 
-def main() -> None:
-    markdown = SOURCE.read_text(encoding="utf-8")
-    slides = parse_slides(markdown)
+def render_body(slides) -> str:
     html_slides = "".join(
         SLIDE_TEMPLATE.format(active=" active" if idx == 0 else "", title=title, body=body)
         for idx, (title, body) in enumerate(slides)
     )
-    TARGET.write_text(
-        TEMPLATE.format(slides=html_slides, total=len(slides)), encoding="utf-8"
+    dots = "".join(f'<span class="{"on" if idx == 0 else ""}"></span>' for idx in range(len(slides)))
+    return BODY_TEMPLATE.format(slides=html_slides, dots=dots, total=len(slides))
+
+
+def main() -> None:
+    markdown = SOURCE.read_text(encoding="utf-8")
+    slides = parse_slides(markdown)
+    body = render_body(slides)
+
+    standalone = (
+        "<!doctype html>\n<html lang=\"ko\">\n<head>\n"
+        "<meta charset=\"utf-8\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
+        f"{HEAD_EXTRA}</head>\n<body>\n{body}</body>\n</html>\n"
     )
-    print(f"wrote {TARGET} ({len(slides)} slides)")
+    (OUT_DIR / "index.html").write_text(standalone, encoding="utf-8")
+
+    fragment = (
+        "<meta name=\"claude:viewport-fit-sides\" content=\"cover\">\n"
+        f"{HEAD_EXTRA}{body}"
+    )
+    (OUT_DIR / "fragment.html").write_text(fragment, encoding="utf-8")
+
+    print(f"wrote index.html and fragment.html ({len(slides)} slides)")
 
 
 if __name__ == "__main__":
